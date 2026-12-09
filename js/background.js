@@ -5,6 +5,24 @@ export function startBackground() {
   startStars(document.getElementById("stars"), !reduce);
   if (reduce) return;
   startVideos(CLIPS);
+  bindParallax();
+}
+
+function bindParallax() {
+  const space = document.querySelector(".space");
+  const main = document.getElementById("main");
+  if (!space || !main) return;
+  let target = 0;
+  let current = 0;
+  const tick = () => {
+    current += (target - current) * 0.08;
+    space.style.transform = `translate3d(0, ${current.toFixed(2)}px, 0) scale(1.08)`;
+    requestAnimationFrame(tick);
+  };
+  main.addEventListener("scroll", () => {
+    target = Math.max(-48, main.scrollTop * -0.06);
+  }, { passive: true });
+  requestAnimationFrame(tick);
 }
 
 function startVideos(clips) {

@@ -11,6 +11,7 @@ Usage:
 from __future__ import annotations
 
 import argparse
+import base64
 import json
 import os
 import re
@@ -106,6 +107,26 @@ def parse_lesson(markdown: str, images_dir: Path) -> dict:
     return {"id": lesson_id, "date": meta["date"], "topics": topics, "_images": images_dir}
 
 
+def compress_image(src: Path, dest: Path) -> Path:
+    """Shrink lesson art to a phone-friendly JPEG, at most about 1200px wide."""
+    dest = dest.with_suffix(".jpg")
+    dest.parent.mkdir(parents=True, exist_ok=True)
+    cmd = [
+        "ffmpeg", "-y", "-i", str(src),
+        "-vf", "scale='min(1200,iw)':-2",
+        "-q:v", "5",
+        str(dest),
+    ]
+    try:
+        subprocess.run(cmd, check=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        return dest
+    except (OSError, subprocess.CalledProcessError):
+        print(f"ffmpeg не сжал {src.name}, файл скопирован как есть.", file=sys.stderr)
+        fallback = dest.with_suffix(src.suffix.lower() if src.suffix else ".jpg")
+        shutil.copyfile(src, fallback)
+        return fallback
+
+
 def safe_name(name: str) -> str:
     cleaned = re.sub(r"[^A-Za-z0-9._-]+", "-", Path(name).name).strip("-")
     return cleaned or "image"
@@ -124,10 +145,9 @@ def materialize(lesson: dict, content_dir: Path) -> dict:
                 raise SystemExit(f"Нет файла картинки: {src}")
             rel = f"images/{lesson['id']}-{safe_name(source)}"
             dest = content_dir / rel
-            dest.parent.mkdir(parents=True, exist_ok=True)
-            shutil.copyfile(src, dest)
-            image = rel
-            copied.append(rel)
+            dest = compress_image(src, dest)
+            image = dest.relative_to(content_dir).as_posix()
+            copied.append(image)
         stored_topics.append({
             "title": topic["title"],
             "text": topic["text"],
@@ -178,11 +198,15 @@ def git_token() -> str:
     return out.strip()
 
 
+def git_auth_args(token: str) -> list[str]:
+    if not token:
+        return []
+    basic = base64.b64encode(f"x-access-token:{token}".encode("utf-8")).decode("ascii")
+    return ["-c", f"http.extraheader=AUTHORIZATION: basic {basic}"]
+
+
 def git(args: list[str], cwd: Path, token: str = "") -> None:
-    cmd = ["git"]
-    if token:
-        cmd += ["-c", f"http.extraheader=AUTHORIZATION: bearer {token}"]
-    cmd += args
+    cmd = ["git", *git_auth_args(token), *args]
     env = os.environ.copy()
     env["GIT_TERMINAL_PROMPT"] = "0"
     subprocess.run(cmd, cwd=cwd, check=True, env=env)
@@ -247,10 +271,7 @@ def publish_git(content_dir: Path, copied: list[str]) -> bool:
     env["GIT_COMMITTER_NAME"] = env["GIT_AUTHOR_NAME"]
     env["GIT_COMMITTER_EMAIL"] = env["GIT_AUTHOR_EMAIL"]
     env["GIT_TERMINAL_PROMPT"] = "0"
-    cmd = ["git"]
-    if token:
-        cmd += ["-c", f"http.extraheader=AUTHORIZATION: bearer {token}"]
-    cmd += ["commit", "-m", "Обновление уроков"]
+    cmd = ["git", *git_auth_args(token), "commit", "-m", "Обновление уроков"]
     subprocess.run(cmd, cwd=content_dir, check=True, env=env)
     ref = os.environ.get("ASTRO_CONTENT_REF", "main")
     git(["push", "origin", f"HEAD:{ref}"], content_dir, token)

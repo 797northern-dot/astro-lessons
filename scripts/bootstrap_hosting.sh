@@ -58,8 +58,8 @@ push_tree() {
   git -C "$work" init -b main
   git -C "$work" add -A
   git -C "$work" -c user.name="Astro Lessons" -c user.email="lessons@users.noreply.github.com" commit -m "Публикация"
-  git -C "$work" -c "http.extraheader=AUTHORIZATION: bearer $(gh auth token)" remote add origin "https://github.com/${name}.git"
-  git -C "$work" -c "http.extraheader=AUTHORIZATION: bearer $(gh auth token)" push -u origin main
+  git -C "$work" remote add origin "https://github.com/${name}.git"
+  git -C "$work" push -u origin main
   rm -rf "$work"
 }
 
@@ -86,7 +86,7 @@ ASTRO_CONTENT_REF=main
 ASTRO_REQUIRE_PUBLISH=1
 EOF
   chmod 600 "$ENV_FILE"
-  echo "Создан $ENV_FILE — добавьте в него GH_TOKEN."
+  echo "Создан $ENV_FILE. Отдельный GH_TOKEN не нужен, если на этой машине уже выполнен gh auth login."
 fi
 
 cat <<EOF

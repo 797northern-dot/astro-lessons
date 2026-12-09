@@ -1,6 +1,5 @@
 import { ASTRO } from "./config.js";
 import { escapeHtml, renderTopicText } from "./formula.js";
-import { enableGlass, enhanceGlass } from "./glass.js";
 import { startBackground } from "./background.js";
 
 const $ = (id) => document.getElementById(id);
@@ -43,67 +42,20 @@ async function fetchFromBase(base, signal) {
   return { lessons, base: root };
 }
 
-async function fetchLive(repo, ref) {
-  const api = abortAfter(3200);
-  let sha = "";
-  try {
-    const res = await fetch(
-      `https://api.github.com/repos/${repo}/commits/${encodeURIComponent(ref)}?t=${Date.now()}`,
-      {
-        cache: "no-store",
-        signal: api.signal,
-        headers: { Accept: "application/vnd.github+json" },
-      },
-    );
-    if (res.ok) sha = (await res.json()).sha || "";
-  } catch {
-    sha = "";
-  } finally {
-    api.cancel();
-  }
-
-  const bases = sha
-    ? [
-      `https://fastly.jsdelivr.net/gh/${repo}@${sha}/`,
-      `https://cdn.jsdelivr.net/gh/${repo}@${sha}/`,
-      `https://raw.githubusercontent.com/${repo}/${sha}/`,
-    ]
-    : [
-      `https://fastly.jsdelivr.net/gh/${repo}@${ref}/`,
-      `https://cdn.jsdelivr.net/gh/${repo}@${ref}/`,
-      `https://raw.githubusercontent.com/${repo}/${ref}/`,
-    ];
-  const cdn = abortAfter(4500);
-  try {
-    return await Promise.any(bases.map((base) => fetchFromBase(base, cdn.signal)));
-  } finally {
-    cdn.cancel();
-  }
-}
-
 async function loadRemote() {
-  const fresh = [];
-  if (ASTRO.mirror) {
+  const attempts = [];
+  const track = (base) => {
     const attempt = abortAfter(8000);
-    fresh.push(fetchFromBase(ASTRO.mirror, attempt.signal).finally(attempt.cancel));
+    return fetchFromBase(base, attempt.signal).finally(attempt.cancel);
+  };
+  if (ASTRO.mirror) attempts.push(track(ASTRO.mirror));
+  if (ASTRO.pages) attempts.push(track(ASTRO.pages));
+  if (ASTRO.repo) {
+    const ref = ASTRO.ref || "main";
+    attempts.push(track(`https://raw.githubusercontent.com/${ASTRO.repo}/${ref}/`));
   }
-  if (ASTRO.repo) fresh.push(fetchLive(ASTRO.repo, ASTRO.ref || "main"));
-
-  let pagesPromise = null;
-  if (ASTRO.pages) {
-    const attempt = abortAfter(8000);
-    pagesPromise = fetchFromBase(ASTRO.pages, attempt.signal).finally(attempt.cancel);
-  }
-
-  if (fresh.length) {
-    try {
-      return await Promise.any(fresh);
-    } catch {
-      /* The commit-pinned copy did not answer; use GitHub Pages. */
-    }
-  }
-  if (pagesPromise) return pagesPromise;
-  throw new Error("unconfigured");
+  if (!attempts.length) throw new Error("unconfigured");
+  return Promise.any(attempts);
 }
 
 async function loadLessons() {
@@ -162,6 +114,43 @@ function resolveImage(src) {
   return new URL(src.replace(/^\//, ""), state.base).href;
 }
 
+function clearPreloads() {
+  document.querySelectorAll("link[data-lesson-preload]").forEach((node) => node.remove());
+}
+
+function preloadLessonImages(lesson) {
+  clearPreloads();
+  lesson.topics.forEach((topic, index) => {
+    const url = resolveImage(topic.image);
+    if (!url) return;
+    const link = document.createElement("link");
+    link.rel = "preload";
+    link.as = "image";
+    link.href = url;
+    link.dataset.lessonPreload = "1";
+    if (index === 0) link.fetchPriority = "high";
+    document.head.appendChild(link);
+    const warm = new Image();
+    if (index === 0) warm.fetchPriority = "high";
+    warm.decoding = "async";
+    warm.src = url;
+  });
+}
+
+function markImages(root) {
+  root.querySelectorAll(".shot img").forEach((img) => {
+    const ready = () => {
+      if (img.naturalWidth) {
+        img.closest(".shot").style.aspectRatio = `${img.naturalWidth} / ${img.naturalHeight}`;
+      }
+      img.classList.add("is-ready");
+      img.closest(".shot").classList.add("is-ready");
+    };
+    if (img.complete && img.naturalWidth) ready();
+    else img.addEventListener("load", ready, { once: true });
+  });
+}
+
 function renderFeed() {
   const feed = $("feed");
   const lesson = state.lessons.find((item) => item.id === state.currentId) || state.lessons[0];
@@ -173,29 +162,33 @@ function renderFeed() {
     subtitle.textContent = "";
     back.hidden = true;
     feed.innerHTML = `
-      <section class="empty glass">
+      <section class="empty material">
         <h2>Пока нет уроков</h2>
         <p>Новая тема появится здесь после обновления.</p>
       </section>`;
-    enhanceGlass(feed);
     return;
   }
+
+  preloadLessonImages(lesson);
 
   state.currentId = lesson.id;
   const archived = newest && lesson.id !== newest.id;
   subtitle.textContent = archived ? `Архив · ${formatDate(lesson.date)}` : formatDate(lesson.date);
   back.hidden = !archived;
 
-  feed.innerHTML = lesson.topics.map((topic) => {
+  feed.innerHTML = lesson.topics.map((topic, index) => {
     const image = resolveImage(topic.image);
+    const priority = index === 0 ? "high" : "auto";
     const figure = image
       ? `<figure>
-          <img src="${escapeHtml(image)}" alt="${escapeHtml(topic.title)}">
+          <div class="shot">
+            <img src="${escapeHtml(image)}" alt="${escapeHtml(topic.title)}" loading="eager" fetchpriority="${priority}" decoding="async">
+          </div>
           ${topic.imageCredit ? `<figcaption>Источник: ${escapeHtml(topic.imageCredit)}</figcaption>` : ""}
         </figure>`
       : "";
     return `
-      <article class="card glass">
+      <article class="card material" style="--i:${index}">
         <div class="card-body">
           ${figure}
           <div class="card-copy">
@@ -205,7 +198,7 @@ function renderFeed() {
         </div>
       </article>`;
   }).join("");
-  enhanceGlass(feed);
+  markImages(feed);
   renderHistory();
 }
 
@@ -226,11 +219,10 @@ function showMessage(title, text) {
   $("subtitle").textContent = "";
   $("back-newest").hidden = true;
   $("feed").innerHTML = `
-    <section class="empty glass">
+    <section class="empty material">
       <h2>${escapeHtml(title)}</h2>
       <p>${escapeHtml(text)}</p>
     </section>`;
-  enhanceGlass($("feed"));
 }
 
 let toastTimer = 0;
@@ -313,7 +305,13 @@ function selectLesson(id) {
 }
 
 function bindUi() {
-  $("refresh").addEventListener("click", () => refreshFromNetwork(true));
+  $("refresh").addEventListener("click", (event) => {
+    const button = event.currentTarget;
+    button.classList.remove("is-pressed");
+    void button.offsetWidth;
+    button.classList.add("is-pressed");
+    refreshFromNetwork(true);
+  });
   $("history-open").addEventListener("click", openHistory);
   $("history-close").addEventListener("click", closeHistory);
   $("scrim").addEventListener("click", closeHistory);
@@ -344,7 +342,6 @@ function bindUi() {
   });
 }
 
-enableGlass();
 startBackground();
 bindUi();
 refreshFromNetwork(false);
