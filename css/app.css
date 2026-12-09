@@ -73,7 +73,7 @@ body.sheet-open #main { overflow: hidden; }
   display: grid;
   grid-template-columns: auto 1fr auto;
   grid-template-areas: "hist titles refresh";
-  align-items: start;
+  align-items: center;
   gap: 10px;
   padding: calc(env(safe-area-inset-top) + 12px) 16px 10px;
   background: rgba(22, 22, 24, 0.7);
@@ -113,7 +113,7 @@ h1 {
   border-radius: 26px;
 }
 .pill {
-  height: 36px;
+  height: 44px;
   padding: 0 12px 0 10px;
   border-radius: 999px;
   display: inline-flex;
@@ -133,7 +133,6 @@ h1 {
   color: white;
 }
 .refresh-icon { width: 22px; height: 22px; display: block; }
-.icon-btn.is-pressed { animation: nudge 0.42s cubic-bezier(0.22, 1.45, 0.36, 1); }
 .icon-btn.is-loading .refresh-icon { animation: spin 0.7s linear infinite; }
 @keyframes spin { to { transform: rotate(360deg); } }
 @keyframes nudge {
@@ -276,9 +275,10 @@ h1 {
   overflow: hidden;
 }
 
-.pill:active, .icon-btn:active, .history-item:active, .card:active, .text-btn:active {
+.history-item:active, .text-btn:active {
   scale: 0.97;
 }
+/* The lesson card is for reading: touching it must not shrink or shift it. */
 
 .history {
   position: fixed;
