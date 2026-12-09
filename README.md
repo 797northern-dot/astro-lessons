@@ -141,12 +141,12 @@ NETLIFY_SITE_ID=...
 
 Кнопки и карточки сделаны как жидкое стекло: размытие фона, блик по верхнему краю, внутренняя кромка, цветная кайма и блик, который сдвигается от курсора, прокрутки и наклона телефона. В Chromium кромка дополнительно преломляет фон через SVG-фильтр `feDisplacementMap` в `backdrop-filter`. Safari этот приём не поддерживает и получает размытие, блик и кайму без преломления.
 
-Фон — тёмно-синий космос: три ролика NASA по кругу, постер, слой мерцающих звёзд. При `prefers-reduced-motion: reduce` видео и анимации останавливаются, остаётся постер.
+Фон — тёмно-синее звёздное небо: один таймлапс звёзд, зацикленный без стыка, постер, слой мерцающих звёзд. При `prefers-reduced-motion: reduce` видео и анимации останавливаются, остаётся постер.
 
 Сайт можно добавить на экран «Домой»: есть `manifest.webmanifest` и метатеги `apple-mobile-web-app`.
 
 ## Лицензии медиа
 
 - Снимок пульсара PSR B1509-58: общественное достояние NASA, NASA/CXC/CfA/P. Slane et al. Источник: https://commons.wikimedia.org/wiki/File:PSR_B1509-58_full.jpg
-- Фон нарезан из ролика NASA «Evolution of Galaxies» (NASA Image and Video Library, общественное достояние): https://images.nasa.gov/details-Evolution_of_Galaxies_H264 . Звук удалён. В ролики не попали интервью и кадры с титрами. Файлы перекодированы в H.264 720p: `videos/cosmic-web.mp4`, `videos/nebula.mp4`, `videos/galaxy.mp4`.
+- Фон: таймлапс звёзд «Stars Over Seventh Lake» (звёзды кружат над озером Седьмое, штат Нью-Йорк), автор John Brighenti, лицензия [CC BY 2.0](https://creativecommons.org/licenses/by/2.0/). Источник: https://commons.wikimedia.org/wiki/File:Stars_Over_Seventh_Lake.webm . Изменения: удалены звук и последние кадры (10,0–10,06 с), видео уменьшено до H.264 720p, а для бесшовного повтора последние 2 с ролика (исходные 8–10 с) за 2 секунды плавно переходят в его начало (исходные 0–2 с). Файл: `videos/starfield.mp4`, постер `images/poster.jpg` взят из кадра этого ролика.
 - KaTeX 0.16.25, лицензия MIT, лежит в `vendor/katex/` и не загружается с внешнего CDN.

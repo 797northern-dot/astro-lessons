@@ -1,10 +1,11 @@
-const CLIPS = ["videos/cosmic-web.mp4", "videos/nebula.mp4", "videos/galaxy.mp4"];
+// One seamless star timelapse; the file itself crossfades its end into its start, so native looping has no jump.
+const CLIP = "videos/starfield.mp4";
 
 export function startBackground() {
   const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   startStars(document.getElementById("stars"), !reduce);
   if (reduce) return;
-  startVideos(CLIPS);
+  startVideos(CLIP);
   bindParallax();
 }
 
@@ -25,52 +26,21 @@ function bindParallax() {
   requestAnimationFrame(tick);
 }
 
-function startVideos(clips) {
-  const first = document.getElementById("space-a");
-  const second = document.getElementById("space-b");
-  for (const video of [first, second]) {
-    video.muted = true;
-    video.defaultMuted = true;
-    video.playsInline = true;
-    video.setAttribute("playsinline", "");
-    video.setAttribute("webkit-playsinline", "");
-  }
-  let active = first;
-  let idle = second;
-  let index = 0;
-
-  const playClip = (video, src) => {
-    if (video.getAttribute("src") !== src) video.src = src;
-    video.currentTime = 0;
-    return video.play().catch(() => {});
-  };
-
-  const onTime = (event) => {
-    const video = event.target;
-    if (video !== active || !video.duration || video.dataset.handoff === "1") return;
-    if (video.duration - video.currentTime > 1.15) return;
-    video.dataset.handoff = "1";
-    index = (index + 1) % clips.length;
-    const outgoing = active;
-    const incoming = idle;
-    incoming.dataset.handoff = "";
-    playClip(incoming, clips[index]);
-    requestAnimationFrame(() => incoming.classList.add("is-active"));
-    active = incoming;
-    idle = outgoing;
-    window.setTimeout(() => {
-      outgoing.classList.remove("is-active");
-      outgoing.pause();
-    }, 1100);
-  };
-
-  first.addEventListener("timeupdate", onTime);
-  second.addEventListener("timeupdate", onTime);
-  playClip(active, clips[0]);
-  active.classList.add("is-active");
+function startVideos(clip) {
+  const video = document.getElementById("space-a");
+  video.muted = true;
+  video.defaultMuted = true;
+  video.playsInline = true;
+  video.loop = true;
+  video.setAttribute("playsinline", "");
+  video.setAttribute("webkit-playsinline", "");
+  video.setAttribute("loop", "");
+  video.src = clip;
+  video.play().catch(() => {});
+  video.classList.add("is-active");
 
   const unlock = () => {
-    active.play().catch(() => {});
+    video.play().catch(() => {});
     document.removeEventListener("pointerdown", unlock);
   };
   document.addEventListener("pointerdown", unlock);
