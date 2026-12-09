@@ -165,6 +165,9 @@ h1 {
 }
 .card-body { display: flex; flex-direction: column; gap: 14px; min-width: 0; }
 .card figure, .shot, .card-copy { min-width: 0; max-width: 100%; }
+.card figure { margin: -16px -16px 0; }
+.card figure .shot { border-radius: 26px 26px 0 0; }
+.card figure figcaption { padding: 0 16px; }
 .shot {
   position: relative;
   margin: 0;
@@ -387,14 +390,15 @@ h1 {
   }
   h1 { font-size: 44px; }
   .feed { padding: 12px 32px 64px; }
-  .card { padding: 18px; }
+  .card { padding: 22px; }
   .card-body {
-    display: grid;
-    grid-template-columns: minmax(0, 300px) minmax(0, 1fr);
-    gap: 22px;
-    align-items: start;
+    display: flex;
+    flex-direction: column;
+    gap: 18px;
   }
-  .shot { aspect-ratio: 4 / 3; min-height: 220px; }
+  .card figure { margin: -22px -22px 0; }
+  .card figure figcaption { padding: 0 22px; }
+  .shot { aspect-ratio: 16 / 9; min-height: 0; }
   .topic-text p { font-size: 18px; }
 }
 
