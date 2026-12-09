@@ -274,6 +274,15 @@ h1 {
 .icon-btn[data-glass-ready] {
   overflow: hidden;
 }
+/* Formula pills get the same button glass. Keep its outer margin clipped to the pill,
+   and keep the text above the glass canvas. */
+.formula[data-glass-ready] {
+  overflow: hidden;
+}
+.formula > canvas {
+  border-radius: inherit;
+}
+
 
 .history-item:active, .text-btn:active {
   scale: 0.97;
