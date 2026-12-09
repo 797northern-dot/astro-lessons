@@ -37,7 +37,7 @@ img { max-width: 100%; }
   object-fit: cover;
   opacity: 0;
   transition: opacity 1.1s linear;
-  filter: saturate(1.05) brightness(0.4) contrast(1.05);
+  filter: saturate(1.1) brightness(0.85) contrast(1.1);
 }
 .space-video.is-active { opacity: 1; }
 #stars { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
@@ -47,7 +47,7 @@ img { max-width: 100%; }
   pointer-events: none;
   background:
     radial-gradient(90% 70% at 50% 20%, rgba(20, 40, 90, 0.18), transparent 55%),
-    linear-gradient(180deg, rgba(2, 6, 18, 0.45), rgba(3, 8, 22, 0.62) 42%, rgba(1, 4, 12, 0.82));
+    linear-gradient(180deg, rgba(2, 6, 18, 0.25), rgba(3, 8, 22, 0.35) 42%, rgba(1, 4, 12, 0.55));
 }
 
 .app {
