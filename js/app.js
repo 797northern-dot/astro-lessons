@@ -327,10 +327,8 @@ function bindUi() {
     if (event.key === "Escape") closeHistory();
   });
 
-  const main = $("main");
-  main.addEventListener("scroll", () => {
-    $("topbar").classList.toggle("compact", main.scrollTop > 28);
-  }, { passive: true });
+  // The header keeps one size while scrolling. Shrinking it mid-scroll changed the
+  // scroll height, and the browser's scroll anchoring then threw the page back up.
 
   const handle = document.querySelector(".sheet-handle");
   let startY = 0;
