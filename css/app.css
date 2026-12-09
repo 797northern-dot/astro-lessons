@@ -282,6 +282,16 @@ h1 {
 .formula > canvas {
   border-radius: inherit;
 }
+/* The "Запомни" block gets the same button glass as the formulas. */
+.callout {
+  position: relative;
+}
+.callout[data-glass-ready] {
+  overflow: hidden;
+}
+.callout > canvas {
+  border-radius: inherit;
+}
 
 
 .history-item:active, .text-btn:active {
