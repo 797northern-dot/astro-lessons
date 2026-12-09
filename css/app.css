@@ -228,11 +228,12 @@ h1 {
 }
 .callout strong { color: #ffe3a3; font-weight: 700; }
 .math-chunk {
-  display: inline-block;
-  max-width: 100%;
-  overflow-x: auto;
-  vertical-align: middle;
-  white-space: nowrap;
+  display: inline;
+}
+.math-chunk .formula {
+  white-space: normal;
+  -webkit-box-decoration-break: clone;
+  box-decoration-break: clone;
 }
 .formula {
   display: inline-block;

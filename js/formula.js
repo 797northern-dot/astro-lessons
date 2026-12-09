@@ -80,7 +80,7 @@ function formulaHtml(source) {
       displayMode: false,
       output: "html",
     });
-    return `<span class="formula">${html}</span>`;
+    return `<span class="formula formula-fallback">${escapeHtml(source)}</span>`;
   } catch {
     return `<span class="formula formula-fallback">${escapeHtml(source)}</span>`;
   }
@@ -95,7 +95,11 @@ function renderInlines(line) {
       html += escapeHtml(line.slice(index));
       break;
     }
-    const end = line.indexOf(")", start + 1);
+    let end = -1, depth = 0;
+    for (let k = start; k < line.length; k += 1) {
+      if (line[k] === "(") depth += 1;
+      else if (line[k] === ")") { depth -= 1; if (depth === 0) { end = k; break; } }
+    }
     if (end < 0) {
       html += escapeHtml(line.slice(index));
       break;
@@ -103,7 +107,7 @@ function renderInlines(line) {
     const inner = line.slice(start + 1, end);
     html += escapeHtml(line.slice(index, start));
     html += looksLikeFormula(inner)
-      ? `<span class="math-chunk">(${formulaHtml(inner)})</span>`
+      ? `<span class="math-chunk">${formulaHtml("(" + inner + ")")}</span>`
       : escapeHtml(line.slice(start, end + 1));
     index = end + 1;
   }
