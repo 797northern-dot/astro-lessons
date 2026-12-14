@@ -81,7 +81,7 @@ body.sheet-open #main { overflow: hidden; }
   backdrop-filter: blur(28px) saturate(1);
   border-bottom: 0.5px solid rgba(255, 255, 255, 0.08);
 }
-#history-open { grid-area: hist; }
+#history-open { grid-area: hist; justify-self: start; }
 .titles { grid-area: titles; min-width: 0; }
 #refresh { grid-area: refresh; justify-self: end; }
 h1 {
@@ -220,7 +220,7 @@ h1 {
 .subhead:first-child { margin-top: 0; }
 .callout {
   margin: 8px 0 0;
-  padding: 14px 16px;
+  padding: calc(14px - var(--fit-y, 0px)) 16px calc(14px + var(--fit-y, 0px));
   border-radius: 16px;
   color: #fff;
   background: rgba(255, 255, 255, 0.08);
@@ -238,12 +238,17 @@ h1 {
 .formula {
   display: inline-block;
   margin: 0 0.12em;
-  padding: 0.04em 0.42em 0.08em;
+  /* Symmetric; js/glass-fit.js moves --fit-y between top and bottom so the capitals and the
+     baseline sit exactly in the middle of the glass whatever font the device uses. */
+  padding: calc(0.1em - var(--fit-y, 0px)) 0.42em calc(0.1em + var(--fit-y, 0px));
   border-radius: 8px;
   background: rgba(255, 255, 255, 0.14);
   box-shadow: inset 0 0 0 0.5px rgba(255, 255, 255, 0.22);
   line-height: 1.4;
-  vertical-align: -0.08em;
+  /* Same baseline as the sentence around it (it used to hang 0.08em below it). */
+  vertical-align: baseline;
+  text-align: center;
+  text-wrap: balance;
 }
 .formula .katex { font-size: 1.05em; color: white; }
 .formula-fallback {
@@ -279,6 +284,11 @@ h1 {
 .formula[data-glass-ready] {
   overflow: hidden;
 }
+/* overflow:hidden moves an inline-block's baseline to its bottom edge, so the pill jumped up
+   a few pixels the moment its glass appeared. overflow:clip clips the same way and keeps the baseline. */
+@supports (overflow: clip) {
+  .formula[data-glass-ready] { overflow: clip; }
+}
 .formula > canvas {
   border-radius: inherit;
 }
@@ -288,6 +298,9 @@ h1 {
 }
 .callout[data-glass-ready] {
   overflow: hidden;
+}
+@supports (overflow: clip) {
+  .callout[data-glass-ready] { overflow: clip; }
 }
 .callout > canvas {
   border-radius: inherit;

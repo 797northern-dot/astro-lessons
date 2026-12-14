@@ -1,6 +1,7 @@
 import { ASTRO } from "./config.js";
 import { escapeHtml, renderTopicText } from "./formula.js";
 import { startBackground } from "./background.js";
+import { fitGlassText } from "./glass-fit.js?v=fix5";
 
 const $ = (id) => document.getElementById(id);
 
@@ -199,6 +200,7 @@ function renderFeed() {
       </article>`;
   }).join("");
   markImages(feed);
+  fitGlassText(feed);
   renderHistory();
 }
 
